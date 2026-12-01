@@ -80,6 +80,14 @@
                                 </select>
                             </div>
                         </div>
+                        <div class="row g-3 mt-1">
+                            <div class="col-md-6">
+                                <label class="app-form-label">Intake <small class="text-muted">(optional)</small></label>
+                                <input type="text" name="intake" class="app-form-control form-control @error('intake') is-invalid @enderror"
+                                    value="{{ old('intake', $application->intake) }}" placeholder="e.g. 2026 Fall / September">
+                                @error('intake')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                        </div>
                     </div>
                 </div>
 

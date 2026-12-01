@@ -69,6 +69,9 @@ class DocumentController extends Controller
             'file' => 'required|mimes:jpg,jpeg,png,pdf|max:51200',
         ]);
         $this->saveDocument($request->file('file'), $request->document_type, $student);
+        if ($request->expectsJson()) {
+            return response()->json(['success' => true, 'message' => 'Document uploaded successfully.']);
+        }
         return redirect()->route(Auth::user()->role . '.documents.index', $student->id)
             ->with('success', 'Document uploaded successfully.');
     }
@@ -81,6 +84,9 @@ class DocumentController extends Controller
             'file' => 'required|mimes:jpg,jpeg,png,pdf|max:51200',
         ]);
         $this->saveDocument($request->file('file'), $request->custom_name, $student);
+        if ($request->expectsJson()) {
+            return response()->json(['success' => true, 'message' => 'Document uploaded successfully.']);
+        }
         return redirect()->route(Auth::user()->role . '.documents.index', $student->id)
             ->with('success', 'Other document uploaded successfully.');
     }

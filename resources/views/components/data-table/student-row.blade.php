@@ -19,13 +19,16 @@
     };
     $docProgress = $student->document_progress ?? 0;
     $uploadedCount = $student->uploaded_count ?? 0;
+    $isManagerView = $isMgmt && !$isStaff && !$isAgent;
+    $viewUrl = $isManagerView ? route('crm.students.show', $student) : route($routePrefix . '.show', $student);
+    $viewLinkAttrs = $isManagerView ? ' target="_blank" rel="noopener noreferrer"' : '';
 @endphp
 
 <tr class="datatable-row">
     <td>
         <div class="d-flex align-items-center gap-2">
             <div class="avatar-wrap">
-                <a href="{{ route($routePrefix . '.show', $student) }}">
+                <a href="{{ $viewUrl }}"{{ $viewLinkAttrs }}>
                     @if ($student->students_photo && \Illuminate\Support\Facades\Storage::disk('public')->exists($student->students_photo))
                         <img src="{{ \Illuminate\Support\Facades\Storage::url($student->students_photo) }}"
                             class="student-avatar-sm" alt="">
@@ -38,7 +41,7 @@
             </div>
             <div class="min-w-0">
                 <div class="student-name-row">
-                    <a href="{{ route($routePrefix . '.show', $student) }}"
+                    <a href="{{ $viewUrl }}"{{ $viewLinkAttrs }}
                         class="fw-semibold text-dark text-decoration-none text-truncate">
                         {{ $student->full_name }}
                     </a>
@@ -162,7 +165,7 @@
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end shadow border-0 small py-1">
                     <li>
-                        <a class="dropdown-item py-1" href="{{ route($routePrefix . '.show', $student) }}">
+                        <a class="dropdown-item py-1" href="{{ $viewUrl }}"{{ $viewLinkAttrs }}>
                             <i class="fas fa-eye me-2 text-info"></i>View
                         </a>
                     </li>

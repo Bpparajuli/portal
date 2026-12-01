@@ -29,7 +29,7 @@
             <div class="card-body p-3">
                 <form method="GET" action="{{ route('admin.revenues.index') }}">
                     <div class="row g-3 align-items-end">
-                        <div class="col-md-3"><label class="form-label small fw-semibold mb-1">Search Student</label><input
+                        <div class="col-md-2"><label class="form-label small fw-semibold mb-1">Search Student</label><input
                                 type="text" name="search" class="form-control form-control-sm"
                                 value="{{ request('search') }}" placeholder="Name..."></div>
                         <div class="col-md-2"><label class="form-label small fw-semibold mb-1">Date From</label><input
@@ -38,13 +38,23 @@
                         <div class="col-md-2"><label class="form-label small fw-semibold mb-1">Date To</label><input
                                 type="date" name="date_to" class="form-control form-control-sm"
                                 value="{{ request('date_to') }}"></div>
-                        <div class="col-md-3"><label class="form-label small fw-semibold mb-1">Agent</label>
+                        <div class="col-md-2"><label class="form-label small fw-semibold mb-1">Agent</label>
                             <select name="agent" class="form-select form-select-sm">
                                 <option value="">All Agents</option>
                                 @foreach ($agents as $agent)
                                     <option value="{{ $agent->id }}"
                                         {{ request('agent') == $agent->id ? 'selected' : '' }}>
                                         {{ $agent->business_name ?? $agent->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-2"><label class="form-label small fw-semibold mb-1">Revenue Type</label>
+                            <select name="revenue_type" class="form-select form-select-sm">
+                                <option value="">All Types</option>
+                                @foreach ($revenueTypes as $value => $label)
+                                    <option value="{{ $value }}"
+                                        {{ request('revenue_type') == $value ? 'selected' : '' }}>
+                                        {{ $label }}</option>
                                 @endforeach
                             </select>
                         </div>
@@ -64,6 +74,7 @@
                                 <th class="px-3">Student</th>
                                 <th>Agent</th>
                                 <th>Method</th>
+                                <th>Revenue Type</th>
                                 <th class="text-end">Amount</th>
                                 <th>Description</th>
                                 <th>Payment Date</th>
@@ -84,6 +95,7 @@
                                         @endif
                                     </td>
                                     <td class="small text-capitalize">{{ str_replace('_', ' ', $rev->method ?? '—') }}</td>
+                                    <td class="small">{{ $rev->revenue_type_label ?? '—' }}</td>
                                     <td class="text-end fw-bold">{{ number_format($rev->amount, 2) }}</td>
                                     <td class="small text-muted"
                                         style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
@@ -111,7 +123,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="8" class="text-center py-5 text-muted"><i
+                                    <td colspan="9" class="text-center py-5 text-muted"><i
                                             class="fas fa-inbox fa-3x mb-3"></i>
                                         <p class="mb-0">No revenues found</p>
                                     </td>
@@ -121,7 +133,7 @@
                         @if ($revenues->count())
                             <tfoot class="table-light fw-bold">
                                 <tr>
-                                    <td colspan="3" class="px-3 text-end text-uppercase small text-muted">Filtered Total
+                                    <td colspan="4" class="px-3 text-end text-uppercase small text-muted">Filtered Total
                                     </td>
                                     <td class="text-end">{{ number_format($filteredTotal, 2) }}</td>
                                     <td colspan="4"></td>
@@ -178,17 +190,26 @@
                                 </select>
                             </div>
                             <div class="col-md-4">
+                                <label class="form-label fw-semibold">Revenue Type</label>
+                                <select name="revenue_type" class="form-select">
+                                    <option value="">Select Revenue Type</option>
+                                    @foreach ($revenueTypes as $value => $label)
+                                        <option value="{{ $value }}">{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-4">
                                 <label class="form-label fw-semibold">Transaction Date <span
                                         class="text-danger">*</span></label>
                                 <input type="date" name="transaction_date" class="form-control"
                                     value="{{ date('Y-m-d') }}" required>
                             </div>
-                            <div class="col-md-6">
+                            <div class="col-md-4">
                                 <label class="form-label fw-semibold">Reference Number</label>
                                 <input type="text" name="reference_number" class="form-control"
                                     placeholder="Transaction ID, Cheque No, etc.">
                             </div>
-                            <div class="col-md-6">
+                            <div class="col-md-4">
                                 <label class="form-label fw-semibold">Receipt (Optional)</label>
                                 <input type="file" name="receipt_file" class="form-control" accept="image/*,.pdf">
                                 <small class="text-muted">Max 5MB. JPG, PNG, PDF</small>
@@ -232,6 +253,15 @@
                                     <option value="cash">Cash</option>
                                     <option value="online_payment">Online Payment</option>
                                     <option value="other">Other</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Revenue Type</label>
+                                <select name="revenue_type" class="form-select">
+                                    <option value="">Select Revenue Type</option>
+                                    @foreach ($revenueTypes as $value => $label)
+                                        <option value="{{ $value }}">{{ $label }}</option>
+                                    @endforeach
                                 </select>
                             </div>
                             <div class="col-md-6">
@@ -326,6 +356,11 @@
                         const methodSelect = form.querySelector('[name="method"]');
                         if (methodSelect && data.method) {
                             methodSelect.value = data.method;
+                        }
+
+                        const revenueTypeSelect = form.querySelector('[name="revenue_type"]');
+                        if (revenueTypeSelect) {
+                            revenueTypeSelect.value = data.revenue_type || '';
                         }
 
                         form.querySelector('[name="transaction_date"]').value = data.transaction_date ? data

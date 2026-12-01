@@ -121,6 +121,12 @@ class Student extends Model
         return $this->hasMany(Revenue::class);
     }
 
+    // University payments (separate from Revenue / accounting)
+    public function universityPayments()
+    {
+        return $this->hasMany(UniversityPayment::class);
+    }
+
     public function updateReceivedRevenue()
     {
         $total = $this->revenues()->sum('amount');

@@ -27,6 +27,9 @@ class RevenueController extends Controller
         if ($request->filled('date_to')) {
             $query->whereDate('transaction_date', '<=', $request->date_to);
         }
+        if ($request->filled('revenue_type') && array_key_exists($request->revenue_type, Revenue::revenueTypes())) {
+            $query->where('revenue_type', $request->revenue_type);
+        }
         if ($request->filled('agent')) {
             $query->whereHas('student', fn($q) => $q->where('agent_id', $request->agent));
         }
@@ -40,8 +43,9 @@ class RevenueController extends Controller
         $filteredTotal = $revenues->sum('amount');
         $agents = User::agents()->orderBy('business_name')->get();
         $students = Student::with('agent')->orderBy('first_name')->get();
+        $revenueTypes = Revenue::revenueTypes();
 
-        return view('admin.revenues', compact('revenues', 'grandTotal', 'filteredTotal', 'agents', 'students'));
+        return view('admin.revenues', compact('revenues', 'grandTotal', 'filteredTotal', 'agents', 'students', 'revenueTypes'));
     }
 
     public function store(Request $request)
@@ -50,6 +54,7 @@ class RevenueController extends Controller
             'student_id' => 'required|exists:students,id',
             'amount' => 'required|numeric|min:0',
             'method' => 'required|in:cash,online_payment,other',
+            'revenue_type' => 'nullable|in:' . implode(',', array_keys(Revenue::revenueTypes())),
             'transaction_date' => 'required|date',
             'reference_number' => 'nullable|string|max:255',
             'description' => 'nullable|string|max:1000',
@@ -57,6 +62,7 @@ class RevenueController extends Controller
         ]);
 
         $validated['amount'] = round((float) $validated['amount'], 2);
+        $validated['revenue_type'] = ($validated['revenue_type'] ?? null) ?: null;
         $validated['created_by'] = Auth::id();
 
         if ($request->hasFile('receipt_file')) {
@@ -87,11 +93,16 @@ class RevenueController extends Controller
         $validated = $request->validate([
             'amount' => 'required|numeric|min:0',
             'method' => 'required|in:cash,online_payment,other',
+            'revenue_type' => 'nullable|in:' . implode(',', array_keys(Revenue::revenueTypes())),
             'transaction_date' => 'required|date',
             'reference_number' => 'nullable|string|max:255',
             'description' => 'nullable|string|max:1000',
             'receipt_file' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
         ]);
+
+        if ($request->has('revenue_type')) {
+            $validated['revenue_type'] = ($validated['revenue_type'] ?? null) ?: null;
+        }
 
         if ($request->hasFile('receipt_file')) {
             $student = $revenue->student;

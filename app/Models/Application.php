@@ -15,6 +15,7 @@ class Application extends Model
         'student_id',
         'university_id',
         'course_id',
+        'intake',
         'agent_id',
         'application_status_id',
         'application_number',

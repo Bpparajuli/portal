@@ -136,6 +136,26 @@ class FileUploadService
     }
 
     /**
+     * Upload a university payment receipt.
+     */
+    public function uploadUniversityPaymentReceipt($file, $agent, $student, ?string $existingPath = null): string
+    {
+        $this->validateFile($file, 'receipt', ['jpg', 'jpeg', 'png', 'pdf']);
+
+        $studentName = $this->folderPathResolver->sanitizeName($student->first_name . ' ' . $student->last_name);
+        $folder = $this->folderPathResolver->resolveStudentFolder($agent, $studentName);
+
+        $timestamp = date('Y-m-d_H-i-s');
+        $fileName = "university_payment_{$timestamp}." . $file->getClientOriginalExtension();
+
+        if ($existingPath && Storage::disk('public')->exists($existingPath)) {
+            Storage::disk('public')->delete($existingPath);
+        }
+
+        return $file->storeAs($folder, $fileName, 'public');
+    }
+
+    /**
      * Upload application message attachment
      *
      * Stores at: application_messages/{applicationId}/{timestamp}_{originalName}

@@ -2,7 +2,6 @@
 @extends('layouts.guest')
 @section('title', config('app.name') . ' — Study Abroad Portal')
 @php
-    $testimonials = App\Models\Testimonial::where('is_active', true)->latest()->take(6)->get();
     $heroTitle = App\Models\Setting::getValue('content.hero_title', 'Your Gateway to <span class="highlight">Global Education</span>');
     $heroSubtitle = App\Models\Setting::getValue('content.hero_subtitle', 'Manage students, track applications, and connect with top universities across Germany, UAE, UK and beyond.');
     $features = App\Models\Setting::getValue('content.features', []);
@@ -34,8 +33,6 @@
     $sectionFeaturesTitle = App\Models\Setting::getValue('content.section_features_title', 'Everything You Need to <br>Place Students Globally');
     $sectionEventsTag = App\Models\Setting::getValue('content.section_events_tag', 'Events');
     $sectionEventsTitle = App\Models\Setting::getValue('content.section_events_title', 'Upcoming Trainings & Webinars');
-    $sectionTestimonialsTag = App\Models\Setting::getValue('content.section_testimonials_tag', 'Testimonials');
-    $sectionTestimonialsTitle = App\Models\Setting::getValue('content.section_testimonials_title', 'What Our Agents Say');
     $sectionLogosTag = App\Models\Setting::getValue('content.section_logos_tag', 'Our Network');
     $sectionLogosTitle = App\Models\Setting::getValue('content.section_logos_title', 'Partner Universities');
 @endphp
@@ -152,33 +149,6 @@
 }
 .gd-program-card h3 { font-size:1.05rem; font-weight:700; color:var(--text-color); margin-bottom:0.5rem; }
 .gd-program-date { font-size:0.8rem; color:var(--text-muted); font-weight:500; margin-bottom:1.25rem; display:flex; align-items:center; gap:0.4rem; }
-.gd-testimonials-section { background:linear-gradient(135deg,#0f0828,var(--primary)); padding:5rem 2rem; }
-.gd-testimonials-section .gd-section-tag { background:rgba(255,255,255,0.1); color:rgba(255,255,255,0.8); }
-.gd-testimonials-section .gd-section-title { color:#fff; }
-.gd-testimonial-track { display:grid; grid-template-columns:repeat(3,1fr); gap:1.5rem; margin-top:3rem; }
-@media (max-width:900px) { .gd-testimonial-track { grid-template-columns:repeat(2,1fr); } }
-@media (max-width:640px) { .gd-testimonial-track { grid-template-columns:1fr; } }
-.gd-testimonial-card {
-    background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12);
-    border-radius:20px; padding:2rem; backdrop-filter:blur(10px);
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
-    overflow-wrap:break-word; word-break:break-word;
-}
-.gd-testimonial-card:hover { transform:translateY(-6px); box-shadow:0 12px 40px rgba(0,0,0,0.3); }
-.gd-testimonial-quote { font-size:2.5rem; color:rgba(244,63,94,0.5); font-family:Georgia,serif; line-height:1; margin-bottom:0.75rem; }
-.gd-testimonial-text { color:rgba(255,255,255,0.75); font-size:0.9rem; line-height:1.7; margin-bottom:1.25rem; overflow-wrap:break-word; }
-.gd-testimonial-author { display:flex; align-items:center; gap:0.85rem; }
-.gd-testimonial-avatar {
-    width:40px; height:40px; border-radius:50%;
-    background:linear-gradient(135deg,var(--primary),#f43f5e);
-    color:#fff; display:flex; align-items:center; justify-content:center;
-    font-weight:700; font-size:0.9rem; flex-shrink:0;
-}
-.gd-testimonial-stars { font-size:0.85rem; letter-spacing:2px; }
-.gd-testimonial-stars .fa-star.text-muted { opacity:0.25; }
-.gd-testimonial-avatar-img { width:40px; height:40px; border-radius:50%; object-fit:cover; flex-shrink:0; }
-.gd-testimonial-name { font-size:0.85rem; font-weight:600; color:#fff; }
-.gd-testimonial-loc { font-size:0.75rem; color:rgba(255,255,255,0.45); }
 .guest-dash section { animation: fadeUp 0.7s ease both; }
 @keyframes fadeUp { from { opacity:0; transform:translateY(30px); } to { opacity:1; transform:translateY(0); } }
 .guest-dash section:nth-child(2) { animation-delay:0.1s; }
@@ -416,46 +386,6 @@
         </div>
     </section>
     @endif
-
-    {{-- ───── TESTIMONIALS ───── --}}
-    <section class="gd-testimonials-section">
-        <div class="gd-section-inner">
-            <div style="text-align:center;margin-bottom:0.5rem;">
-                <div class="gd-section-tag">{{ $sectionTestimonialsTag }}</div>
-                <h2 class="gd-section-title">{!! $sectionTestimonialsTitle !!}</h2>
-            </div>
-            @if($testimonials->count())
-            <div class="gd-testimonial-track">
-                @foreach($testimonials as $t)
-                <div class="gd-testimonial-card">
-                    <div class="gd-testimonial-quote">"</div>
-                    <div class="gd-testimonial-stars mb-2">
-                        @for($i = 1; $i <= 5; $i++)
-                            <i class="fas fa-star{{ $i <= ($t->rating ?? 5) ? ' text-warning' : ' text-muted' }}"></i>
-                        @endfor
-                    </div>
-                    <p class="gd-testimonial-text">{{ $t->content }}</p>
-                    <div class="gd-testimonial-author">
-                        @if($t->image)
-                            <img src="{{ $t->image_url }}" alt="{{ $t->name }}" class="gd-testimonial-avatar-img">
-                        @else
-                            <div class="gd-testimonial-avatar">{{ strtoupper(substr($t->name, 0, 1)) }}</div>
-                        @endif
-                        <div>
-                            <div class="gd-testimonial-name">{{ $t->name }}</div>
-                            <div class="gd-testimonial-loc">{{ $t->location ?? '' }}</div>
-                        </div>
-                    </div>
-                </div>
-                @endforeach
-            </div>
-            @else
-            <div class="text-center py-5">
-                <p class="text-white-50">Testimonials coming soon.</p>
-            </div>
-            @endif
-        </div>
-    </section>
 
     {{-- ───── CTA ───── --}}
     <section class="gd-cta-section">

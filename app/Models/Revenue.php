@@ -7,10 +7,19 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Revenue extends Model
 {
+    public const REVENUE_TYPES = [
+        '1st_installment' => '1st Installment',
+        '2nd_installment' => '2nd Installment',
+        '3rd_installment' => '3rd Installment',
+        'final_installment' => 'Final Installment',
+        'other' => 'Other',
+    ];
+
     protected $fillable = [
         'student_id',
         'amount',
         'method',
+        'revenue_type',
         'transaction_date',
         'reference_number',
         'description',
@@ -24,6 +33,20 @@ class Revenue extends Model
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
     ];
+
+    public static function revenueTypes(): array
+    {
+        return self::REVENUE_TYPES;
+    }
+
+    public function getRevenueTypeLabelAttribute(): ?string
+    {
+        if (!$this->revenue_type) {
+            return null;
+        }
+
+        return self::REVENUE_TYPES[$this->revenue_type] ?? ucfirst(str_replace('_', ' ', $this->revenue_type));
+    }
 
     // Add a mutator to ensure date is properly set
     public function setTransactionDateAttribute($value)

@@ -16,8 +16,8 @@ class IsPaidCrm
             return redirect()->route('auth.login');
         }
 
-        // Admin & superadmin always have access
-        if ($user->is_admin) {
+        // Admin, superadmin & admin staff always have access
+        if ($user->is_admin || $user->is_admin_staff) {
             return $next($request);
         }
 

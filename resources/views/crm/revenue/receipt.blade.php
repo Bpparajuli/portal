@@ -448,6 +448,10 @@
             <div style="text-align:right;">
                 <div class="label">Payment Method</div>
                 <div class="value">{{ ucfirst(str_replace('_', ' ', $revenue->method)) }}</div>
+                @if ($revenue->revenue_type_label)
+                    <div class="label" style="margin-top:6px;">Revenue Type</div>
+                    <div class="value">{{ $revenue->revenue_type_label }}</div>
+                @endif
                 @if ($revenue->reference_number)
                     <div style="font-size:11px;color:#94a3b8;margin-top:2px;">Ref: {{ $revenue->reference_number }}
                     </div>

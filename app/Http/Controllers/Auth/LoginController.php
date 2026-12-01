@@ -60,11 +60,7 @@ class LoginController extends Controller
         }
 
         if ($user->is_staff) {
-            $effectiveUser = $user->is_agent_staff ? $user->parent : $user;
-            if ($effectiveUser && $effectiveUser->paid_crm) {
-                return redirect()->route('crm.dashboard');
-            }
-            return redirect()->route('staff.dashboard');
+            return redirect()->route('crm.dashboard');
         }
 
         if ($user->is_agent) {

@@ -364,6 +364,14 @@
                         <i class="fas fa-search"></i>
                     </button>
 
+                    {{-- University Payments --}}
+                    @if (auth()->user()->is_admin || auth()->user()->is_admin_staff)
+                        <a href="{{ route('crm.university-payments.index') }}" class="btn btn-sm"
+                            style="color:#4b5563;border:1px solid #e5e7eb;border-radius:6px;font-size:12px;padding:3px 10px;">
+                            <i class="fas fa-building-columns"></i> Payments
+                        </a>
+                    @endif
+
                     {{-- Admin Links --}}
                     @if (auth()->user()->is_admin)
                         <a href="{{ route('crm.configure.index') }}" class="btn btn-sm"

@@ -11,6 +11,7 @@ use App\Models\CrmTasks;
 use App\Models\Student;
 use App\Models\StudentNote;
 use App\Models\StudentStage;
+use App\Models\University;
 use App\Models\User;
 use App\Notifications\ApplicationStatusUpdated;
 use Illuminate\Http\Request;
@@ -167,6 +168,8 @@ class CrmStudentController extends Controller
             $student->load([
                 'currentStage', 'agent', 'documents', 'latestApplication', 'revenues.creator',
                 'applications.status', 'applications.university', 'applications.course',
+                'universityPayments.invoice', 'universityPayments.university', 'universityPayments.course',
+                'stageHistory.toStage', 'stageHistory.fromStage', 'stageHistory.changer',
             ]);
             $data = $this->studentService->getTaskCategories($student, $user);
             $data['student'] = $student;
@@ -178,13 +181,20 @@ class CrmStudentController extends Controller
             $data['currentStage'] = $student->currentStage;
             $data['assignableUsers'] = $this->studentService->getAssignableUsers($user);
             $data['canEdit'] = !$user->is_agent;
-            $data['revenues'] = $student->revenues()->with('creator')->orderBy('transaction_date', 'desc')->paginate(10);
             $data['expectedRevenue'] = $student->expected_revenue ?? 0;
-            $data['collectedRevenue'] = $student->received_revenue ?? 0;
+            // Sum from the already eager-loaded collection to avoid the accessor's extra query.
+            $data['collectedRevenue'] = (float) $student->revenues->sum('amount');
             $data['remainingDue'] = max(0, $data['expectedRevenue'] - $data['collectedRevenue']);
-            $data['revenuesCollection'] = $data['revenues'] instanceof \Illuminate\Pagination\LengthAwarePaginator ? $data['revenues']->getCollection() : $data['revenues'];
             $data['todayTaskNavigation'] = $this->getTodayTaskNavigation($student->id);
             $data['applicationStatuses'] = ApplicationStatus::active()->ordered()->get();
+            $data['universities'] = University::orderBy('name')->get(['id', 'name', 'city', 'country']);
+
+            $currentStageHistory = $student->current_stage_id
+                ? $student->stageHistory->firstWhere('to_stage_id', $student->current_stage_id)
+                : null;
+            $data['daysInStage'] = $currentStageHistory?->created_at
+                ? (int) $currentStageHistory->created_at->diffInDays(now())
+                : ($student->created_at ? (int) $student->created_at->diffInDays(now()) : null);
 
             return view('crm.show', $data);
         } catch (\Exception $e) {

@@ -39,6 +39,11 @@
     <i class="fas fa-coins"></i> <span>Revenue</span>
 </a>
 
+<a href="{{ route('crm.university-payments.index') }}"
+    class="nav-link {{ request()->routeIs('crm.university-payments.*') ? 'active' : '' }}">
+    <i class="fas fa-building-columns"></i> <span>University Payments</span>
+</a>
+
 <div class="nav-section">Communication</div>
 
 <a href="{{ route('mail.index') }}"
@@ -89,10 +94,6 @@
     class="nav-link {{ request()->routeIs('admin.content.*') ? 'active' : '' }}">
     <i class="fas fa-edit"></i>
     <span>Content</span>
-</a>
-<a href="{{ route('admin.testimonials.index') }}"
-    class="nav-link {{ request()->routeIs('admin.testimonials.*') ? 'active' : '' }}">
-    <i class="fas fa-star"></i><span>Testimonials</span>
 </a>
 
 <div class="nav-section">System</div>

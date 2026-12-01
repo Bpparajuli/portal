@@ -610,7 +610,7 @@
 
         if (tags?.length) {
             container.innerHTML = tags.map(tag =>
-                `<span class="sc-tag">🏷️ ${escapeHtml(tag)}<button type="button" class="remove-tag-btn" data-tag="${escapeHtml(tag)}">×</button></span>`
+                `<span class="shc-tag"><i class="fa-solid fa-tag" style="color:#820b5c;font-size:.6rem;"></i> ${escapeHtml(tag)}<button type="button" class="remove-tag-btn" data-tag="${escapeHtml(tag)}">×</button></span>`
             ).join('');
 
             container.querySelectorAll('.remove-tag-btn').forEach(btn => {
@@ -620,7 +620,7 @@
                 };
             });
         } else {
-            container.innerHTML = '';
+            container.innerHTML = '<span class="shc-no-tags">No tags added</span>';
         }
     }
 
@@ -671,6 +671,7 @@
                         const revenue = data.data;
                         document.getElementById('revenue_amount').value = revenue.amount;
                         document.getElementById('revenue_method').value = revenue.method;
+                        document.getElementById('revenue_type').value = revenue.revenue_type || '';
                         let transactionDate = revenue.transaction_date;
                         if (transactionDate && transactionDate.includes(' ')) {
                             transactionDate = transactionDate.split(' ')[0];
@@ -985,7 +986,16 @@
 
     // ========== MINI EDIT MODAL ==========
     function openMiniEditModal() {
-        const student = @json($student);
+        const student = {{ \Illuminate\Support\Js::from([
+            'id' => $student->id,
+            'first_name' => $student->first_name,
+            'last_name' => $student->last_name,
+            'phone_number' => $student->phone_number,
+            'email' => $student->email,
+            'preferred_country' => $student->preferred_country,
+            'expected_revenue' => $student->expected_revenue,
+            'tags' => $student->tags ?? [],
+        ]) }};
         const modal = document.getElementById('miniEditModal');
         modal.classList.remove('d-none');
         modal.style.display = 'flex';
@@ -1185,4 +1195,170 @@
             })
             .catch(() => showToast('Error updating rating', 'error'));
     }
+
+    // ========== UNIVERSITY PAYMENTS ==========
+    let upApplications = [];
+    let giAmount = 0;
+    const upBase = "{{ url('/crm/students/' . $student->id . '/university-payments') }}";
+
+    window.upPopulateAcademic = function () {
+        const id = parseInt(document.getElementById('up_application_id').value);
+        const app = upApplications.find(a => a.id === id);
+        document.getElementById('up_university').value = app ? (app.university || '') : '';
+        document.getElementById('up_course').value = app ? (app.course || '') : '';
+        document.getElementById('up_intake').value = app ? (app.intake || '') : '';
+    };
+
+    async function loadUpApplications() {
+        const sel = document.getElementById('up_application_id');
+        sel.innerHTML = '<option value="">-- Loading... --</option>';
+        try {
+            const res = await fetch(upBase + '/applications', {
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            upApplications = await res.json();
+            if (!Array.isArray(upApplications) || !upApplications.length) {
+                sel.innerHTML = '<option value="">No applications for this student</option>';
+                return;
+            }
+            sel.innerHTML = '<option value="">-- Select Application --</option>' + upApplications.map(a => {
+                const label = (a.application_number ? a.application_number + ' — ' : '') + (a.university || 'University') + ' / ' + (a.course || 'Course');
+                return '<option value="' + a.id + '">' + escapeHtml(label) + '</option>';
+            }).join('');
+        } catch (e) {
+            sel.innerHTML = '<option value="">Failed to load applications</option>';
+        }
+    }
+
+    window.openUniversityPaymentModal = async function (paymentId = null) {
+        const form = document.getElementById('universityPaymentForm');
+        document.getElementById('universityPaymentModalTitle').innerText = paymentId ? '🏦 Edit University Payment' : '🏦 Record University Payment';
+        document.getElementById('up_submit_btn').innerText = paymentId ? 'Update Payment' : 'Save Payment';
+
+        form.reset();
+        document.getElementById('up_application_id').innerHTML = '<option value="">-- Loading... --</option>';
+        ['up_university', 'up_course', 'up_intake', 'up_reference', 'up_description'].forEach(id => {
+            document.getElementById(id).value = '';
+        });
+        document.getElementById('up_payment_date').value = new Date().toISOString().slice(0, 10);
+        document.getElementById('up_currency').value = 'NPR';
+        document.getElementById('up_current_receipt').style.display = 'none';
+        document.getElementById('university_payment_method').value = paymentId ? 'PUT' : 'POST';
+        form.action = paymentId ? (upBase + '/' + paymentId) : upBase;
+
+        await loadUpApplications();
+
+        if (paymentId) {
+            try {
+                const res = await fetch(upBase + '/' + paymentId, {
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+                });
+                const p = await res.json();
+                if (p && p.id) {
+                    document.getElementById('up_application_id').value = p.application_id || '';
+                    window.upPopulateAcademic();
+                    document.getElementById('up_amount').value = p.amount;
+                    document.getElementById('up_currency').value = p.currency || 'NPR';
+                    document.getElementById('up_payment_date').value = p.payment_date || '';
+                    document.getElementById('up_reference').value = p.reference_number || '';
+                    document.getElementById('up_description').value = p.description || '';
+                    if (p.receipt_file) {
+                        document.getElementById('up_current_receipt').style.display = 'block';
+                        document.getElementById('up_current_receipt_name').innerText = p.receipt_file.split('/').pop();
+                    }
+                }
+            } catch (e) { /* ignore */ }
+        }
+
+        document.getElementById('universityPaymentModal').style.display = 'flex';
+    };
+
+    window.openGenerateInvoiceModal = function (studentId, paymentId, amount, currency) {
+        giAmount = parseFloat(amount) || 0;
+        document.getElementById('generateInvoiceForm').action = upBase + '/' + paymentId + '/invoice';
+        document.getElementById('gi_payment_label').innerText = currency + ' ' + giAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        document.getElementById('gi_percentage').value = '';
+        document.getElementById('gi_amount').value = '';
+        document.getElementById('gi_date').value = new Date().toISOString().slice(0, 10);
+        document.getElementById('generateInvoiceModal').style.display = 'flex';
+    };
+
+    document.addEventListener('DOMContentLoaded', function () {
+        // Submit university payment (AJAX)
+        const upForm = document.getElementById('universityPaymentForm');
+        if (upForm) {
+            upForm.addEventListener('submit', function (e) {
+                e.preventDefault();
+                const btn = document.getElementById('up_submit_btn');
+                const original = btn.innerText;
+                btn.disabled = true;
+                btn.innerText = 'Saving...';
+                fetch(upForm.action, {
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': getCsrfToken(), 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+                    body: new FormData(upForm),
+                })
+                    .then(r => r.json())
+                    .then(d => {
+                        btn.disabled = false;
+                        btn.innerText = original;
+                        if (d.success) {
+                            showToast(d.message || 'Saved');
+                            closeModal('universityPaymentModal');
+                            setTimeout(() => window.location.reload(), 700);
+                        } else {
+                            showToast(d.message || 'Failed to save', 'error');
+                        }
+                    })
+                    .catch(() => { btn.disabled = false; btn.innerText = original; showToast('Error saving payment', 'error'); });
+            });
+        }
+
+        // Percentage → amount calculation
+        const pct = document.getElementById('gi_percentage');
+        if (pct) {
+            pct.addEventListener('input', function () {
+                const v = parseFloat(this.value);
+                if (!isNaN(v) && v > 0) {
+                    document.getElementById('gi_amount').value = (giAmount * v / 100).toFixed(2);
+                }
+            });
+        }
+
+        // Submit invoice generation (AJAX)
+        const giForm = document.getElementById('generateInvoiceForm');
+        if (giForm) {
+            giForm.addEventListener('submit', function (e) {
+                e.preventDefault();
+                const btn = giForm.querySelector('button[type="submit"]');
+                const original = btn.innerText;
+                btn.disabled = true;
+                btn.innerText = 'Generating...';
+                fetch(giForm.action, {
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': getCsrfToken(), 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+                    body: new FormData(giForm),
+                })
+                    .then(r => r.json())
+                    .then(d => {
+                        btn.disabled = false;
+                        btn.innerText = original;
+                        if (d.success) {
+                            showToast(d.message || 'Invoice generated');
+                            closeModal('generateInvoiceModal');
+                            setTimeout(() => window.location.reload(), 900);
+                        } else {
+                            showToast(d.message || 'Failed to generate invoice', 'error');
+                        }
+                    })
+                    .catch(() => { btn.disabled = false; btn.innerText = original; showToast('Error generating invoice', 'error'); });
+            });
+        }
+
+        // Auto-open edit modal (?edit_payment=ID)
+        const editId = parseInt(new URLSearchParams(window.location.search).get('edit_payment'));
+        if (editId) {
+            setTimeout(() => window.openUniversityPaymentModal(editId), 400);
+        }
+    });
 </script>

@@ -42,6 +42,7 @@ class RevenueController extends Controller
             $validated = $request->validate([
                 'amount' => 'required|numeric|min:0|regex:/^\d+(\.\d{1,2})?$/',
                 'method' => 'required|in:cash,online_payment,other',
+                'revenue_type' => 'nullable|in:' . implode(',', array_keys(Revenue::revenueTypes())),
                 'transaction_date' => 'required|date',
                 'reference_number' => 'nullable|string|max:255',
                 'description' => 'nullable|string',
@@ -78,6 +79,7 @@ class RevenueController extends Controller
             $revenue = $student->revenues()->create([
                 'amount' => $amount, // Use the formatted amount
                 'method' => $validated['method'],
+                'revenue_type' => ($validated['revenue_type'] ?? null) ?: null,
                 'transaction_date' => $validated['transaction_date'],
                 'reference_number' => $validated['reference_number'] ?? null,
                 'description' => $validated['description'] ?? null,
@@ -164,6 +166,7 @@ class RevenueController extends Controller
             $validated = $request->validate([
                 'amount' => 'required|numeric|min:0|regex:/^\d+(\.\d{1,2})?$/',
                 'method' => 'required|in:cash,online_payment,other',
+                'revenue_type' => 'nullable|in:' . implode(',', array_keys(Revenue::revenueTypes())),
                 'transaction_date' => 'required|date',
                 'reference_number' => 'nullable|string|max:255',
                 'description' => 'nullable|string',
@@ -180,6 +183,10 @@ class RevenueController extends Controller
                 'reference_number' => $validated['reference_number'] ?? null,
                 'description' => $validated['description'] ?? null,
             ];
+
+            if ($request->has('revenue_type')) {
+                $updateData['revenue_type'] = ($validated['revenue_type'] ?? null) ?: null;
+            }
 
             if ($request->has('remove_receipt') && $request->remove_receipt == '1') {
                 if ($revenue->receipt_file && Storage::disk('public')->exists($revenue->receipt_file)) {
@@ -423,6 +430,8 @@ class RevenueController extends Controller
             'student_id' => $revenue->student_id,
             'amount' => (float) $revenue->amount,
             'method' => $revenue->method,
+            'revenue_type' => $revenue->revenue_type,
+            'revenue_type_label' => $revenue->revenue_type_label,
             'transaction_date' => $revenue->transaction_date instanceof \DateTime
                 ? $revenue->transaction_date->format('Y-m-d')
                 : ($revenue->transaction_date ?? date('Y-m-d')),

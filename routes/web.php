@@ -68,6 +68,8 @@ use App\Http\Controllers\CRM\{
     CrmNotificationController,
     CrmStudentController,
     CrmTasksController,
+    CrmUniversityPaymentController,
+    CrmConsultancyInvoiceController,
     DashboardController as CrmDashboardController,
     RevenueController as CrmRevenueController,
     StudentNoteController as CrmStudentNoteController,
@@ -354,9 +356,6 @@ Route::middleware(['auth', \App\Http\Middleware\IsAdmin::class])
             Route::post('/block/store', [AdminContentController::class, 'storeBlock'])->name('block.store');
             Route::put('/block/{block}', [AdminContentController::class, 'updateBlock'])->name('block.update');
             Route::delete('/block/{block}', [AdminContentController::class, 'destroyBlock'])->name('block.destroy');
-            Route::post('/testimonial/store', [AdminContentController::class, 'storeTestimonial'])->name('testimonial.store');
-            Route::put('/testimonial/{testimonial}', [AdminContentController::class, 'updateTestimonial'])->name('testimonial.update');
-            Route::delete('/testimonial/{testimonial}', [AdminContentController::class, 'destroyTestimonial'])->name('testimonial.destroy');
             Route::post('/popup/store', [AdminContentController::class, 'storePopup'])->name('popup.store');
             Route::post('/popup/{popup}/update', [AdminContentController::class, 'updatePopup'])->name('popup.update');
             Route::delete('/popup/{popup}', [AdminContentController::class, 'destroyPopup'])->name('popup.destroy');
@@ -371,9 +370,6 @@ Route::middleware(['auth', \App\Http\Middleware\IsAdmin::class])
         // ========== NEW: ENQUIRIES ==========
         Route::resource('enquiries', AdminEnquiryController::class)->only(['index', 'destroy']);
         Route::post('enquiries/{enquiry}/reply', [AdminEnquiryController::class, 'reply'])->name('enquiries.reply');
-
-        // ========== TESTIMONIALS ==========
-        Route::resource('testimonials', \App\Http\Controllers\Admin\TestimonialController::class);
 
         // ========== ACTIVITY LOG ==========
         Route::prefix('activities')->name('activities.')->group(function () {
@@ -598,6 +594,23 @@ Route::middleware(['auth', \App\Http\Middleware\IsPaidCrm::class])
         Route::delete('/students/{student}/revenues/{revenue}', [CrmRevenueController::class, 'destroy'])->name('student.revenues.destroy');
         Route::get('/students/{student}/revenues/{revenue}/download', [CrmRevenueController::class, 'downloadReceipt'])->name('student.revenues.download');
         Route::get('/students/{student}/revenues/{revenue}/print', [CrmRevenueController::class, 'printReceipt'])->name('student.revenues.print');
+
+        // ========== UNIVERSITY PAYMENTS ROUTES ==========
+        Route::get('/university-payments', [CrmUniversityPaymentController::class, 'index'])->name('university-payments.index');
+        Route::get('/university-payments/{payment}', [CrmUniversityPaymentController::class, 'detail'])->name('university-payments.detail');
+        Route::get('/students/{student}/university-payments/applications', [CrmUniversityPaymentController::class, 'applications'])->name('student.university-payments.applications');
+        Route::post('/students/{student}/university-payments', [CrmUniversityPaymentController::class, 'store'])->name('student.university-payments.store');
+        Route::get('/students/{student}/university-payments/{payment}', [CrmUniversityPaymentController::class, 'show'])->name('student.university-payments.show');
+        Route::put('/students/{student}/university-payments/{payment}', [CrmUniversityPaymentController::class, 'update'])->name('student.university-payments.update');
+        Route::delete('/students/{student}/university-payments/{payment}', [CrmUniversityPaymentController::class, 'destroy'])->name('student.university-payments.destroy');
+        Route::get('/students/{student}/university-payments/{payment}/download', [CrmUniversityPaymentController::class, 'downloadReceipt'])->name('student.university-payments.download');
+        Route::post('/students/{student}/university-payments/{payment}/invoice', [CrmUniversityPaymentController::class, 'generateInvoice'])->name('student.university-payments.invoice');
+
+        // ========== CONSULTANCY INVOICES ==========
+        Route::get('/invoices/{invoice}/print', [CrmConsultancyInvoiceController::class, 'print'])->name('invoices.print');
+        Route::get('/invoices/{invoice}/pdf', [CrmConsultancyInvoiceController::class, 'pdf'])->name('invoices.pdf');
+        Route::get('/invoices/{invoice}', [CrmConsultancyInvoiceController::class, 'show'])->name('invoices.show');
+
         // ========== TASKS ROUTES ==========
         Route::post('/tasks', [CrmTasksController::class, 'store'])->name('tasks.store');
         Route::put('/tasks/{task}', [CrmTasksController::class, 'update'])->name('tasks.update');

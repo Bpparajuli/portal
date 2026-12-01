@@ -125,6 +125,8 @@
                         <hr style="border-color:#e5e7eb;margin:0.5rem 0;">
                         <div class="mt-2" style="font-size:0.82rem;"><i class="fas fa-graduation-cap me-2" style="color:var(--primary);"></i><span class="fw-semibold">Course:</span> {{ $application->course?->title ?? 'N/A' }}</div>
                         <hr style="border-color:#e5e7eb;margin:0.5rem 0;">
+                        <div class="mt-2" style="font-size:0.82rem;"><i class="fas fa-calendar-days me-2" style="color:var(--primary);"></i><span class="fw-semibold">Intake:</span> {{ $application->intake ?? $application->course?->intakes ?? 'N/A' }}</div>
+                        <hr style="border-color:#e5e7eb;margin:0.5rem 0;">
                         <div class="mt-2" style="font-size:0.82rem;"><i class="fas fa-money-bill-wave me-2 text-success"></i><span class="fw-semibold">Fee:</span> {{ $application->course?->fee ? number_format((float)$application->course->fee, 2) : 'N/A' }}</div>
                     </div>
                 </div>

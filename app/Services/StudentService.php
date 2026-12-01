@@ -645,7 +645,8 @@ class StudentService
             $query->whereIn('assigned_to', array_merge([$user->id], $staffIds->toArray()));
         }
 
-        return $query;
+        // Eager-load the users referenced by the task list to avoid N+1 lookups.
+        return $query->with(['creator', 'assignee', 'completedBy', 'cancelledBy']);
     }
 
     // -----------------------------------------------------------------------

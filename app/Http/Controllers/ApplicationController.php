@@ -153,6 +153,7 @@ class ApplicationController extends Controller
             'student_id' => 'required|exists:students,id',
             'university_id' => 'required|exists:universities,id',
             'course_id' => 'nullable|exists:courses,id',
+            'intake' => 'nullable|string|max:255',
             'sop_file' => 'required|file|mimes:pdf,doc,docx,jpg,jpeg,png|max:15360',
         ]);
 
@@ -160,16 +161,32 @@ class ApplicationController extends Controller
             ? Student::where('agent_id', $user->id)->findOrFail($request->student_id)
             : Student::findOrFail($request->student_id);
 
-        if ($user->is_agent) {
+        // Admins and admin-staff bypass the document completion check.
+        if ($user->is_agent && !$user->is_admin && !$user->is_admin_staff) {
             $student->load('documents');
             $requiredTypes = \App\Http\Controllers\DocumentController::allDocumentTypes();
             $studentDocTypes = $student->documents->pluck('document_type')->map(fn($t) => strtolower(str_replace(' ', '', $t)))->unique()->toArray();
             if (count(array_diff($requiredTypes, $studentDocTypes)) > 0) {
-                return back()->with('error', 'You must complete all required documents before submitting an application. <a href="' . route($user->is_admin_staff ? 'admin.documents.index' : $user->role . '.documents.index', $student->id) . '" class="fw-bold">Go to documents</a>');
+                $message = 'You must complete all required documents before submitting an application.';
+                if ($request->expectsJson()) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => $message,
+                        'errors' => ['documents' => [$message]],
+                    ], 422);
+                }
+                return back()->with('error', $message . ' <a href="' . route($user->is_admin_staff ? 'admin.documents.index' : $user->role . '.documents.index', $student->id) . '" class="fw-bold">Go to documents</a>');
             }
         }
 
         if (Application::where('student_id', $student->id)->where('university_id', $request->university_id)->where('course_id', $request->course_id)->exists()) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Duplicate application.',
+                    'errors' => ['course_id' => ['An application for this university and course already exists.']],
+                ], 422);
+            }
             return back()->withErrors(['course_id' => 'Duplicate application.'])->withInput();
         }
 
@@ -179,6 +196,7 @@ class ApplicationController extends Controller
             'student_id' => $student->id,
             'university_id' => $request->university_id,
             'course_id' => $request->course_id,
+            'intake' => $request->intake,
             'agent_id' => $student->agent_id,
             'application_status_id' => $defaultStatus?->id,
         ]);
@@ -207,6 +225,20 @@ class ApplicationController extends Controller
 
         // Single pipeline: in-app (admins + assigned staff) + email.
         \App\Services\NotificationRouter::applicationAdded($application);
+
+        if ($request->expectsJson()) {
+            $application->load(['university', 'course', 'status']);
+            return response()->json([
+                'success' => true,
+                'message' => 'Application created successfully.',
+                'application' => [
+                    'id' => $application->id,
+                    'application_number' => $application->application_number,
+                    'university' => $application->university?->name,
+                    'course' => $application->course?->title,
+                ],
+            ]);
+        }
 
         return redirect()->route($user->role . '.applications.index')
             ->with('success', 'Application created successfully.');
@@ -245,6 +277,7 @@ class ApplicationController extends Controller
         $rules = [
             'university_id' => 'required|exists:universities,id',
             'course_id' => 'nullable|exists:courses,id',
+            'intake' => 'nullable|string|max:255',
             'sop_file' => 'nullable|file|mimes:pdf,doc,docx,jpg,jpeg,png|max:15360',
         ];
 
@@ -264,6 +297,7 @@ class ApplicationController extends Controller
         $application->update([
             'university_id' => $request->university_id,
             'course_id' => $request->course_id,
+            'intake' => $request->intake,
             'application_status_id' => $canManageStatus ? $request->application_status_id : $application->application_status_id,
         ]);
 
@@ -418,9 +452,9 @@ class ApplicationController extends Controller
         $callback = function () use ($apps) {
             $f = fopen('php://output', 'w');
             fputs($f, "\xEF\xBB\xBF");
-            fputcsv($f, ['ID', 'Application #', 'Student', 'Course', 'University', 'Status', 'Agent', 'Applied Date']);
+            fputcsv($f, ['ID', 'Application #', 'Student', 'Course', 'Intake', 'University', 'Status', 'Agent', 'Applied Date']);
             foreach ($apps as $a) {
-                fputcsv($f, [$a->id, $a->application_number ?? '—', $a->student?->full_name ?? '—', $a->course?->title ?? '—', $a->university?->name ?? '—', $a->status?->name ?? '—', $a->agent?->business_name ?? '—', $a->created_at->format('Y-m-d')]);
+                fputcsv($f, [$a->id, $a->application_number ?? '—', $a->student?->full_name ?? '—', $a->course?->title ?? '—', $a->intake ?? $a->course?->intakes ?? '—', $a->university?->name ?? '—', $a->status?->name ?? '—', $a->agent?->business_name ?? '—', $a->created_at->format('Y-m-d')]);
             }
             fclose($f);
         };

@@ -166,8 +166,12 @@
                     <div class="crm-section-header" style="padding:8px 12px;border-bottom:1px solid #e9edf2;">
                         <span>📄 Student Documents</span>
                         <div class="d-flex gap-2">
-                            <a href="{{ route($docPrefix . '.documents.downloadAll', $student->id) }}"
-                               class="btn btn-sm btn-outline-success"><i class="fas fa-download me-1"></i>Download All</a>
+                            @if ($u->is_admin || $u->is_staff)
+                                <a href="{{ route($docPrefix . '.documents.downloadAll', $student->id) }}"
+                                   class="btn btn-sm btn-outline-success"><i class="fas fa-download me-1"></i>Download All</a>
+                            @endif
+                            <button type="button" class="btn btn-sm btn-outline-purple" onclick="openAddDocumentModal()">
+                                <i class="fas fa-plus me-1"></i>Add Document</button>
                             <a href="{{ route($docPrefix . '.documents.index', $student->id) }}"
                                class="btn btn-sm btn-outline-purple"><i class="fas fa-upload me-1"></i>Upload / Manage</a>
                         </div>
@@ -202,8 +206,8 @@
                     <div class="crm-section-header" style="padding:8px 12px;border-bottom:1px solid #e9edf2;">
                         <span>📋 Applications</span>
                         @if ($u2->is_admin || $u2->is_admin_staff || $canApply)
-                        <a href="{{ route($appPrefix . '.applications.create') }}?student_id={{ $student->id }}"
-                           class="btn btn-sm btn-outline-purple"><i class="fas fa-plus me-1"></i>Add Application</a>
+                        <button type="button" class="btn btn-sm btn-outline-purple" onclick="openAddApplicationModal()">
+                            <i class="fas fa-plus me-1"></i>Add Application</button>
                         @endif
                     </div>
                     <div class="crm-section-body">
@@ -214,6 +218,9 @@
                                     <div class="fw-medium small">{{ $app->university?->name ?? 'Unknown University' }} — {{ $app->course?->title ?? 'Unknown Course' }}</div>
                                     <div class="text-muted" style="font-size:.72rem">
                                         Status: <span class="badge" style="font-size:.6rem;background:{{ $app->status?->bg_color ?? '#6b7280' }};color:{{ $app->status?->text_color ?? '#fff' }};">{{ $app->status?->name ?? 'N/A' }}</span>
+                                        @if ($app->intake || $app->course?->intakes)
+                                            &middot; Intake: {{ $app->intake ?? $app->course?->intakes }}
+                                        @endif
                                         &middot; Created {{ $app->created_at->format('d M Y') }}
                                     </div>
                                 </div>
@@ -273,6 +280,7 @@
     </script>
     {{-- All Modals --}}
     @include('crm.components.show.show-modals')
+    @include('crm.components.show.application-document-modals')
 
 @endsection
 

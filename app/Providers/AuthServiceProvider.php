@@ -41,7 +41,7 @@ class AuthServiceProvider extends ServiceProvider
         });
 
         Gate::define('view-crm', function (User $user) {
-            return $user->is_admin || $user->isPaidCrm();
+            return $user->is_admin || $user->is_admin_staff || $user->isPaidCrm();
         });
 
         Gate::define('manage-settings', function (User $user) {

@@ -546,6 +546,11 @@
             <input type="hidden" name="_method" value="POST">
             <div class="modal-body">
                 <div class="form-group">
+                    <label>Student</label>
+                    <input type="text" class="form-control" value="{{ $student->full_name }}" readonly
+                        style="background-color:#f8f9fa; cursor:not-allowed;">
+                </div>
+                <div class="form-group">
                     <label>Amount *</label>
                     <input type="number" name="amount" id="revenue_amount" class="form-control" step="0.01"
                         required>
@@ -556,6 +561,15 @@
                         <option value="cash">Cash</option>
                         <option value="online_payment">Online Payment</option>
                         <option value="other">Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Revenue Type</label>
+                    <select name="revenue_type" id="revenue_type" class="form-select">
+                        <option value="">Select Revenue Type</option>
+                        @foreach (\App\Models\Revenue::revenueTypes() as $value => $label)
+                            <option value="{{ $value }}">{{ $label }}</option>
+                        @endforeach
                     </select>
                 </div>
                 <div class="form-group">
@@ -795,4 +809,142 @@
             </form>
         </div>
     </div>
+@endif
+
+{{-- MODAL: UNIVERSITY PAYMENT (add / edit) --}}
+<div id="universityPaymentModal" class="modal-overlay" style="display:none;">
+    <div class="modal-content large">
+        <div class="modal-header">
+            <span id="universityPaymentModalTitle">🏦 Record University Payment</span>
+            <button type="button" onclick="closeModal('universityPaymentModal')"
+                style="background:none; border:none; font-size:1.5rem; cursor:pointer;">&times;</button>
+        </div>
+        <form id="universityPaymentForm" method="POST" enctype="multipart/form-data">
+            @csrf
+            <input type="hidden" name="_method" id="university_payment_method" value="POST">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Student</label>
+                    <input type="text" class="form-control" value="{{ $student->full_name }}" readonly
+                        aria-readonly="true" tabindex="-1"
+                        style="background-color:#f8f9fa; cursor:not-allowed;">
+                </div>
+                <div class="form-group">
+                    <label>Application *</label>
+                    <select name="application_id" id="up_application_id" class="form-select" required
+                        onchange="upPopulateAcademic()">
+                        <option value="">-- Select Application --</option>
+                    </select>
+                </div>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group"><label>University</label>
+                            <input type="text" id="up_university" class="form-control" readonly placeholder="—"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group"><label>Course</label>
+                            <input type="text" id="up_course" class="form-control" readonly placeholder="—"></div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group"><label>Intake</label>
+                            <input type="text" id="up_intake" class="form-control" readonly placeholder="—"></div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="form-group"><label>Amount *</label>
+                            <input type="number" step="0.01" min="0" name="amount" id="up_amount"
+                                class="form-control" required></div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group"><label>Currency *</label>
+                            <select name="currency" id="up_currency" class="form-select">
+                                @foreach (['NPR', 'USD', 'EUR', 'GBP', 'AUD', 'CAD'] as $cur)
+                                    <option value="{{ $cur }}">{{ $cur }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group"><label>Payment Date *</label>
+                            <input type="date" name="payment_date" id="up_payment_date" class="form-control"
+                                required></div>
+                    </div>
+                </div>
+                <div class="form-group"><label>University Reference Number</label>
+                    <input type="text" name="reference_number" id="up_reference" class="form-control"></div>
+                <div class="form-group"><label>Description / Remarks</label>
+                    <textarea name="description" id="up_description" rows="2" class="form-control"></textarea></div>
+                <div class="form-group">
+                    <label>Receipt (optional)</label>
+                    <input type="file" name="receipt_file" id="up_receipt" class="form-control"
+                        accept=".jpg,.jpeg,.png,.pdf">
+                    <small class="text-muted">JPG, PNG, PDF · max 5MB</small>
+                    <div id="up_current_receipt" class="mt-1" style="display:none;font-size:.72rem;color:#475569;">
+                        <span id="up_current_receipt_name"></span>
+                        <label class="ms-2" style="font-size:.7rem;"><input type="checkbox" name="remove_receipt"
+                                value="1"> remove</label>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary"
+                    onclick="closeModal('universityPaymentModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="up_submit_btn">Save Payment</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (auth()->user()->is_admin)
+{{-- MODAL: GENERATE CONSULTANCY INVOICE --}}
+<div id="generateInvoiceModal" class="modal-overlay" style="display:none;">
+    <div class="modal-content">
+        <div class="modal-header">
+            <span>🧾 Generate Consultancy Invoice</span>
+            <button type="button" onclick="closeModal('generateInvoiceModal')"
+                style="background:none; border:none; font-size:1.5rem; cursor:pointer;">&times;</button>
+        </div>
+        <form id="generateInvoiceForm" method="POST">
+            @csrf
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>University Payment</label>
+                    <div class="form-control" id="gi_payment_label" style="background:#f8fafc;"></div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label>Consultancy %</label>
+                            <input type="number" step="0.01" min="0" max="100" name="consultancy_percentage"
+                                id="gi_percentage" class="form-control" placeholder="e.g. 10">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label>Invoice Amount *</label>
+                            <input type="number" step="0.01" min="0" name="invoice_amount" id="gi_amount"
+                                class="form-control" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Invoice Date *</label>
+                    <input type="date" name="invoice_date" id="gi_date" class="form-control"
+                        value="{{ date('Y-m-d') }}">
+                </div>
+                <div class="text-muted" style="font-size:.72rem;">
+                    Enter a percentage to auto-calculate, or type the invoice amount manually to override.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary"
+                    onclick="closeModal('generateInvoiceModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Generate Invoice</button>
+            </div>
+        </form>
+    </div>
+</div>
 @endif

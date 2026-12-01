@@ -1,21 +1,23 @@
 @php
     $expectedRevenue = $student->expected_revenue ?? 0;
-    $collectedRevenue = $student->received_revenue ?? 0;
-    $remainingDue = $student->remaining_due ?? 0;
+    $collectedRevenue = (float) ($student->revenues ?? collect())->sum('amount');
+    $remainingDue = max(0, $expectedRevenue - $collectedRevenue);
     $revenuesCollection = $student->revenues ?? collect();
 
     // Helper function to get receipt URL via route
-    function getReceiptUrl($path)
-    {
-        if (!$path) {
-            return null;
+    if (! function_exists('getReceiptUrl')) {
+        function getReceiptUrl($path)
+        {
+            if (!$path) {
+                return null;
+            }
+            return route('receipt.view', ['path' => $path]);
         }
-        return route('receipt.view', ['path' => $path]);
     }
 @endphp
 
-<div id="revenueSection" style="border-top:1px solid #e8e5ee;margin-top:4px;padding-top:4px;">
-    <div style="font-size:.68rem;font-weight:700;color:#64748b;padding:.4rem .6rem .2rem;">📋 Transaction History</div>
+<div id="revenueSection" class="sd-fin-block">
+    <div class="sd-fin-sub"><i class="fa-solid fa-receipt"></i> Revenue Transactions</div>
     <div class="revenue-list">
         @forelse($revenuesCollection as $revenue)
             @php
@@ -36,10 +38,18 @@
             <div class="revenue-item" data-revenue-id="{{ $revenue->id }}"
                 style="border-bottom:1px solid #f1f0f5;padding:.4rem .6rem;">
                 <div class="d-flex align-items-center justify-content-between mb-1">
-                    <span class="revenue-method-badge revenue-method-{{ $revenue->method }}"
-                        style="font-size:.62rem;padding:.15rem .5rem;border-radius:6px;">
-                        {{ ucfirst(str_replace('_', ' ', $revenue->method)) }}
-                    </span>
+                    <div class="d-flex align-items-center gap-1">
+                        <span class="revenue-method-badge revenue-method-{{ $revenue->method }}"
+                            style="font-size:.62rem;padding:.15rem .5rem;border-radius:6px;">
+                            {{ ucfirst(str_replace('_', ' ', $revenue->method)) }}
+                        </span>
+                        @if ($revenue->revenue_type_label)
+                            <span
+                                style="font-size:.6rem;padding:.15rem .45rem;border-radius:6px;background:#f1f0f5;color:#475569;">
+                                {{ $revenue->revenue_type_label }}
+                            </span>
+                        @endif
+                    </div>
                     <strong style="font-size:.85rem;color:#1a0262;">${{ number_format($revenue->amount, 2) }}</strong>
                 </div>
                 <div style="font-size:.68rem;color:#64748b;">

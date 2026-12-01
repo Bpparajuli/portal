@@ -298,6 +298,10 @@ class User extends Authenticatable
 
     public function isPaidCrm(): bool
     {
+        if ($this->is_admin || $this->is_admin_staff) {
+            return true;
+        }
+
         return $this->paid_crm && (!$this->subscription_ends_at || $this->subscription_ends_at->isFuture());
     }
 

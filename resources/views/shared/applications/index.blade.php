@@ -148,7 +148,12 @@
                             @endunless
                             <td style="font-size:0.78rem;">
                                 {{ $app->university?->short_name ?? ($app->university?->name ?? '—') }}</td>
-                            <td style="font-size:0.75rem;color:#6b7280;">{{ $app->course?->title ?? '—' }}</td>
+                            <td style="font-size:0.75rem;color:#6b7280;">
+                                {{ $app->course?->title ?? '—' }}
+                                @if ($app->intake || $app->course?->intakes)
+                                    <div style="font-size:.66rem;color:#9ca3af;">Intake: {{ $app->intake ?? $app->course?->intakes }}</div>
+                                @endif
+                            </td>
                             <td>
                                 <span class="app-status-badge"
                                     style="background:{{ $app->status?->bg_color ?? '#6c757d' }}20;color:{{ $app->status?->bg_color ?? '#6c757d' }};">

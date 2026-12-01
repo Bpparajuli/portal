@@ -7,7 +7,6 @@ use App\Models\Content;
 use App\Models\Page;
 use App\Models\Popup;
 use App\Models\Setting;
-use App\Models\Testimonial;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -57,8 +56,6 @@ class ContentController extends Controller
         $sectionEventsTag = Setting::getValue('content.section_events_tag', '');
         $sectionEventsTitle = Setting::getValue('content.section_events_title', '');
         $countriesTitle = Setting::getValue('content.countries_title', '');
-        $sectionTestimonialsTag = Setting::getValue('content.section_testimonials_tag', '');
-        $sectionTestimonialsTitle = Setting::getValue('content.section_testimonials_title', '');
         $sectionLogosTag = Setting::getValue('content.section_logos_tag', '');
         $sectionLogosTitle = Setting::getValue('content.section_logos_title', '');
         $features = Setting::getValue('content.features', []);
@@ -96,7 +93,6 @@ class ContentController extends Controller
             'sectionBannersTag', 'sectionBannersTitle',
             'sectionEventsTag', 'sectionEventsTitle',
             'countriesTitle',
-            'sectionTestimonialsTag', 'sectionTestimonialsTitle',
             'sectionLogosTag', 'sectionLogosTitle',
             'features', 'banners', 'events', 'countries',
             'ctaTitle', 'ctaDescription', 'ctaButtonText', 'ctaButtonLink', 'ctaImage',
@@ -360,7 +356,7 @@ class ContentController extends Controller
     {
         $validated = $request->validate([
             'title' => 'required|string|max:255',
-            'type' => 'required|string|in:post,news,article,faq,testimonial',
+            'type' => 'required|string|in:post,news,article,faq',
             'content' => 'nullable|string',
             'excerpt' => 'nullable|string|max:500',
             'category' => 'nullable|string|max:100',
@@ -391,7 +387,7 @@ class ContentController extends Controller
     {
         $validated = $request->validate([
             'title' => 'required|string|max:255',
-            'type' => 'required|string|in:post,news,article,faq,testimonial',
+            'type' => 'required|string|in:post,news,article,faq',
             'content' => 'nullable|string',
             'excerpt' => 'nullable|string|max:500',
             'category' => 'nullable|string|max:100',
@@ -424,65 +420,6 @@ class ContentController extends Controller
         }
         $block->delete();
         return redirect()->back()->with('success', 'Content block deleted.');
-    }
-
-    // ─── TESTIMONIALS ───
-
-    public function storeTestimonial(Request $request)
-    {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'location' => 'nullable|string|max:255',
-            'content' => 'required|string',
-            'rating' => 'nullable|integer|min:1|max:5',
-        ]);
-
-        if ($request->hasFile('image')) {
-            $file = $request->file('image');
-            $filename = 'testimonial-' . time() . '.' . $file->getClientOriginalExtension();
-            $file->storeAs('media', $filename);
-            $validated['image'] = 'media/' . $filename;
-        } elseif ($request->filled('image')) {
-            $validated['image'] = $request->image;
-        }
-
-        Testimonial::create($validated);
-        return redirect()->back()->with('success', 'Testimonial added.');
-    }
-
-    public function updateTestimonial(Request $request, Testimonial $testimonial)
-    {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'location' => 'nullable|string|max:255',
-            'content' => 'required|string',
-            'rating' => 'nullable|integer|min:1|max:5',
-            'is_active' => 'boolean',
-        ]);
-
-        if ($request->hasFile('image')) {
-            if ($testimonial->image) {
-                Storage::delete($testimonial->image);
-            }
-            $file = $request->file('image');
-            $filename = 'testimonial-' . time() . '.' . $file->getClientOriginalExtension();
-            $file->storeAs('media', $filename);
-            $validated['image'] = 'media/' . $filename;
-        } elseif ($request->filled('image')) {
-            $validated['image'] = $request->image;
-        }
-
-        $testimonial->update($validated);
-        return redirect()->back()->with('success', 'Testimonial updated.');
-    }
-
-    public function destroyTestimonial(Testimonial $testimonial)
-    {
-        if ($testimonial->image) {
-            Storage::delete($testimonial->image);
-        }
-        $testimonial->delete();
-        return redirect()->back()->with('success', 'Testimonial deleted.');
     }
 
     // ─── MEDIA MANAGER ───
@@ -600,7 +537,7 @@ class ContentController extends Controller
 
     protected function getUploadedImages(): array
     {
-        $imageDirs = ['media', 'settings', 'images', 'testimonials', 'admin', 'agents', 'staff'];
+        $imageDirs = ['media', 'settings', 'images', 'admin', 'agents', 'staff'];
         $images = [];
         foreach ($imageDirs as $dir) {
             if (!Storage::exists($dir)) continue;
